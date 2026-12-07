@@ -1,4 +1,4 @@
-import { desc, eq, inArray } from "drizzle-orm";
+import { and, desc, eq, gt, inArray } from "drizzle-orm";
 import { db } from "../index";
 import { weightEntries } from "../schema";
 
@@ -10,23 +10,23 @@ export const getWeightsByExercise = async (exerciseId: number) => {
         .orderBy((weightEntries.loggedAt));
 }
 
+/** Most recent non-zero weight (untouched / skipped sets are logged as 0); falls back to the latest entry. */
 export const getLastWeight = async (exerciseId: number) => {
-    const results = await db
+    const [lastLifted] = await db
+        .select()
+        .from(weightEntries)
+        .where(and(eq(weightEntries.exerciseId, exerciseId), gt(weightEntries.weight, 0)))
+        .orderBy(desc(weightEntries.loggedAt), desc(weightEntries.id))
+        .limit(1);
+    if (lastLifted) return lastLifted;
+
+    const [latest] = await db
         .select()
         .from(weightEntries)
         .where(eq(weightEntries.exerciseId, exerciseId))
         .orderBy(desc(weightEntries.loggedAt), desc(weightEntries.id))
-        .limit(2);
-
-    if (results.length === 0) return null;
-    const first = results[0];
-    const second = results[1];
-
-    if ((first.weight === 0 || first.weight == null) && second) {
-        return second;
-    }
-
-    return first;
+        .limit(1);
+    return latest ?? null;
 }
 
 export const logWeight = async (exerciseId: number, weight: number) => {
@@ -79,25 +79,19 @@ export const getLastWeightsForExercises = async (
         .where(inArray(weightEntries.exerciseId, exerciseIds))
         .orderBy(desc(weightEntries.loggedAt), desc(weightEntries.id));
 
-    const exerciseEntriesMap: Record<number, Array<(typeof results)[number]>> = {};
+    // Per exercise: the most recent non-zero weight (untouched / skipped sets are logged as 0),
+    // falling back to the latest entry when every entry is 0.
+    const latestByExercise: Record<number, (typeof results)[number]> = {};
+    const lastLiftedByExercise: Record<number, (typeof results)[number]> = {};
     for (const entry of results) {
-        if (!exerciseEntriesMap[entry.exerciseId]) {
-            exerciseEntriesMap[entry.exerciseId] = [];
-        }
-        if (exerciseEntriesMap[entry.exerciseId].length < 2) {
-            exerciseEntriesMap[entry.exerciseId].push(entry);
-        }
+        latestByExercise[entry.exerciseId] ??= entry;
+        if ((entry.weight ?? 0) > 0) lastLiftedByExercise[entry.exerciseId] ??= entry;
     }
 
     const map: Record<number, LastWeightInfo> = {};
-    for (const [exIdStr, entries] of Object.entries(exerciseEntriesMap)) {
+    for (const [exIdStr, latest] of Object.entries(latestByExercise)) {
         const exerciseId = Number(exIdStr);
-        const first = entries[0];
-        const second = entries[1];
-
-        const chosen = (first.weight === 0 || first.weight == null) && second
-            ? second
-            : first;
+        const chosen = lastLiftedByExercise[exerciseId] ?? latest;
 
         map[exerciseId] = {
             weight: chosen.weight,

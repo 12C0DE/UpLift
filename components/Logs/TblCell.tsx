@@ -22,12 +22,16 @@ export const TblCell = ({
   small,
   weightValue,
 }: CellProps) => {
+  const isEmpty =
+    !header && !section && (children == null || children === "");
+
   return (
     <View
       style={[
         styles.cell,
         header && styles.headerCell,
         section && styles.sectionCell,
+        isEmpty && styles.emptyCell,
         { width },
       ]}
     >

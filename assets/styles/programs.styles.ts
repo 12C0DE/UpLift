@@ -121,7 +121,8 @@ export const ProgramsStylesheet = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     rowGap: 6,
-    columnGap: 12,
+    columnGap: 8,
+    // backgroundColor: 'red'
   },
   metaItem: {
     flexDirection: "row",

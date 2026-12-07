@@ -7,12 +7,12 @@ import { getWeightEntriesByExercises } from "@/db/queries/weights";
 import { getWorkoutsByProgram } from "@/db/queries/workout";
 
 import { Entypo, Ionicons } from "@expo/vector-icons";
-import { useFocusEffect, useIsFocused } from "@react-navigation/native";
+import { useFocusEffect, useIsFocused } from "expo-router";
 import { FlashList } from "@shopify/flash-list";
 import * as ScreenOrientation from "expo-screen-orientation";
 import { StatusBar } from "expo-status-bar";
 import React, { useCallback, useRef, useState } from "react";
-import { ActivityIndicator, FlatList, Modal, Pressable, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, FlatList, Modal, Pressable, ScrollView, Text, View, type ScrollViewInstance } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 type HeaderRow = { type: "header"; dateCount: number };
@@ -267,8 +267,8 @@ export default function Logs() {
 
   const isInitialLoadRef = useRef(true);
   const flashListRef = useRef<any>(null);
-  const headerScrollRef = useRef<ScrollView>(null);
-  const listScrollRef = useRef<ScrollView>(null);
+  const headerScrollRef = useRef<ScrollViewInstance>(null);
+  const listScrollRef = useRef<ScrollViewInstance>(null);
 
   const isInProgress =
     activeWorkoutId !== null && !isWorkoutSaved && Object.keys(exerciseWeights).length > 0;
@@ -578,7 +578,7 @@ export default function Logs() {
 
   return (
     <View style={styles.screen}>
-      {isFocused ? <StatusBar style="dark" backgroundColor="#f6a800" /> : null}
+      {isFocused ? <StatusBar style="dark" /> : null}
       <SafeAreaView edges={["top"]} style={styles.statusBarArea} />
       <SafeAreaView edges={["left", "right", "bottom"]} style={styles.screenBody}>
         <Modal

@@ -32,3 +32,10 @@ jest.mock('expo-notifications', () => ({
   setNotificationHandler: jest.fn(),
 }));
 
+
+// Gesture Handler 3 asks Worklets for the UI runtime when it loads. Reanimated's Jest
+// resolver swaps Worklets for its web build, where getUIRuntimeHolder throws.
+jest.mock('react-native-worklets', () => ({
+  ...jest.requireActual('react-native-worklets'),
+  getUIRuntimeHolder: () => ({}),
+}));

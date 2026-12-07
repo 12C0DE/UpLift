@@ -108,4 +108,15 @@ describe('db/queries/weights', () => {
         expect(map[exerciseId]?.weight).toBe(225);
         expect(map[ex2.id]?.weight).toBe(0);
     });
+
+    it('skips several trailing 0 sets to find the last lifted weight', async () => {
+        await logWeight(exerciseId, 200);
+        await logWeight(exerciseId, 0);
+        await logWeight(exerciseId, 0);
+        await logWeight(exerciseId, 0);
+
+        expect((await getLastWeight(exerciseId))?.weight).toBe(200);
+        const map = await getLastWeightsForExercises([exerciseId]);
+        expect(map[exerciseId]?.weight).toBe(200);
+    });
 });

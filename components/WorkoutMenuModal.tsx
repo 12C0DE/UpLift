@@ -75,11 +75,12 @@ export const WorkoutMenuModal: React.FC<WorkoutMenuModalProps> = ({
     })();
   }, []);
 
-  useEffect(() => {
-    if (!visible) {
-      setViewMode("menu");
-    }
-  }, [visible]);
+  // Reset to the main menu whenever the modal closes (adjust state during render).
+  const [prevVisible, setPrevVisible] = useState(visible);
+  if (prevVisible !== visible) {
+    setPrevVisible(visible);
+    if (!visible) setViewMode("menu");
+  }
 
   const cancelScheduledNotification = async () => {
     if (notificationIdRef.current) {

@@ -1,8 +1,7 @@
 import { ProgramsStylesheet as styles } from "@/assets";
 import { getPrograms } from "@/db/queries/programs";
 import { Entypo, Ionicons } from "@expo/vector-icons";
-import { useFocusEffect } from "@react-navigation/native";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { FlatList, Pressable, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -119,21 +118,21 @@ const Programs = () => {
                 <View style={styles.metaItem}>
                   <Ionicons name="barbell-outline" size={14} color="#f6a800" />
                   <Text style={styles.metaText}>
-                    {item.workoutCount ?? 0} {(item.workoutCount ?? 0) === 1 ? "workout" : "workouts"}
-                    {(item.exerciseCount ?? 0) > 0 ? ` (${item.exerciseCount} lifts)` : ""}
+                    {item.workoutCount ?? 0} {(item.workoutCount ?? 0) === 1 ? "workout" : "WOs"}
+                    {(item.exerciseCount ?? 0) > 0 ? ` - ${item.exerciseCount} lifts` : ""}
                   </Text>
                 </View>
 
                 <View style={styles.metaItem}>
                   <Ionicons name="repeat-outline" size={14} color="#f6a800" />
                   <Text style={styles.metaText}>
-                    {item.timesCompleted ?? 0} {(item.timesCompleted ?? 0) === 1 ? "time completed" : "times completed"}
+                    {item.timesCompleted ?? 0} {(item.timesCompleted ?? 0) === 1 ? "time completed" : `times  ${"\u2713"}`}
                   </Text>
                 </View>
 
                 <View style={styles.metaItem}>
                   <Ionicons name="calendar-outline" size={14} color="#f6a800" />
-                  <Text style={styles.metaText}>
+                  <Text style={styles.metaText} numberOfLines={1} ellipsizeMode="tail">
                     {item.lastWorkout ?? "Never"}
                   </Text>
                 </View>

@@ -14,6 +14,8 @@ export const LogsStyles = StyleSheet.create({
   },
   titleBar: {
     backgroundColor: "#f6a800",
+    borderBottomWidth: 3,
+    borderBottomColor: "#3a3a3a",
     paddingHorizontal: 12,
     paddingBottom: 8,
     alignItems: "center",
@@ -88,6 +90,10 @@ export const LogsStyles = StyleSheet.create({
   },
   sectionCell: {
     backgroundColor: "#f6a800",
+  },
+  emptyCell: {
+    backgroundColor: "#0a0a0a",
+    borderColor: "#4c4747",
   },
   cellText: {
     color: "#f6f6f6",

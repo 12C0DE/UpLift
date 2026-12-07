@@ -12,14 +12,18 @@ export interface ActiveWorkoutState {
   exercises: ExerciseType[];
   /** exerciseId -> setNumber -> weight */
   exerciseWeights: Record<number, Record<number, number>>;
+  /** exerciseId -> set numbers the user actually worked (edited weight or completed with the arrow).
+   * Untouched sets in a worked lift log as 0; lifts with no touched sets aren't logged. */
+  touchedSets: Record<number, number[]>;
   isWorkoutSaved: boolean;
 }
 
 interface ActiveWorkoutContextValue extends ActiveWorkoutState {
   setWorkoutData: (
-    data: Omit<ActiveWorkoutState, "isWorkoutSaved">,
+    data: Omit<ActiveWorkoutState, "isWorkoutSaved" | "touchedSets">,
   ) => void;
   updateWeights: (weights: Record<number, Record<number, number>>) => void;
+  markTouched: (exerciseId: number, set: number) => void;
   markSaved: () => void;
   clearWorkout: () => void;
 }
@@ -31,6 +35,7 @@ const defaultState: ActiveWorkoutState = {
   workoutWeek: null,
   exercises: [],
   exerciseWeights: {},
+  touchedSets: {},
   isWorkoutSaved: false,
 };
 
@@ -38,6 +43,7 @@ const ActiveWorkoutContext = createContext<ActiveWorkoutContextValue>({
   ...defaultState,
   setWorkoutData: () => {},
   updateWeights: () => {},
+  markTouched: () => {},
   markSaved: () => {},
   clearWorkout: () => {},
 });
@@ -50,8 +56,8 @@ export function ActiveWorkoutProvider({
   const [state, setState] = useState<ActiveWorkoutState>(defaultState);
 
   const setWorkoutData = useCallback(
-    (data: Omit<ActiveWorkoutState, "isWorkoutSaved">) => {
-      setState({ ...data, isWorkoutSaved: false });
+    (data: Omit<ActiveWorkoutState, "isWorkoutSaved" | "touchedSets">) => {
+      setState({ ...data, touchedSets: {}, isWorkoutSaved: false });
     },
     [],
   );
@@ -63,6 +69,14 @@ export function ActiveWorkoutProvider({
     [],
   );
 
+  const markTouched = useCallback((exerciseId: number, set: number) => {
+    setState((prev) => {
+      const sets = prev.touchedSets[exerciseId] ?? [];
+      if (sets.includes(set)) return prev;
+      return { ...prev, touchedSets: { ...prev.touchedSets, [exerciseId]: [...sets, set] } };
+    });
+  }, []);
+
   const markSaved = useCallback(() => {
     setState((prev) => ({ ...prev, isWorkoutSaved: true }));
   }, []);
@@ -72,8 +86,8 @@ export function ActiveWorkoutProvider({
   }, []);
 
   const contextValue = useMemo(
-    () => ({ ...state, setWorkoutData, updateWeights, markSaved, clearWorkout }),
-    [state, setWorkoutData, updateWeights, markSaved, clearWorkout],
+    () => ({ ...state, setWorkoutData, updateWeights, markTouched, markSaved, clearWorkout }),
+    [state, setWorkoutData, updateWeights, markTouched, markSaved, clearWorkout],
   );
 
   return (

@@ -1,6 +1,10 @@
 import { StyleSheet } from "react-native";
 
 export const currentLiftStyles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: "#0a0a0a",
+  },
   container: {
     flex: 1,
     backgroundColor: "#0a0a0a",
@@ -10,6 +14,7 @@ export const currentLiftStyles = StyleSheet.create({
     paddingBottom: 36,
   },
   header: {
+    minHeight: 84, // fits 2 lines of exerciseName so wrapping doesn't shift the layout; grows for large accessibility text
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -41,6 +46,7 @@ export const currentLiftStyles = StyleSheet.create({
   exerciseName: {
     fontFamily: "BebasNeue",
     fontSize: 36,
+    lineHeight: 42,
     textAlign: "center",
     color: "#f5f5f5",
     letterSpacing: 1.2,
@@ -86,6 +92,32 @@ export const currentLiftStyles = StyleSheet.create({
     justifyContent: "center",
     gap: 24,
     maxWidth: 300,
+  },
+  liftHint: {
+    position: "absolute",
+    top: "40%",
+    width: 110,
+    alignItems: "center",
+  },
+  liftHintLeft: {
+    left: 8,
+  },
+  liftHintRight: {
+    right: 8,
+  },
+  liftHintLabel: {
+    fontFamily: "BebasNeue",
+    fontSize: 14,
+    color: "#929292",
+    letterSpacing: 1,
+  },
+  liftHintName: {
+    fontFamily: "BebasNeue",
+    fontSize: 22,
+    lineHeight: 24,
+    color: "#f5f5f5",
+    textAlign: "center",
+    letterSpacing: 0.8,
   },
   swipeHint: {
     textAlign: "center",
@@ -154,7 +186,10 @@ export const currentLiftStyles = StyleSheet.create({
     alignItems: "center",
   },
   navButton: {
-    padding: 16,
+    height: 80,
+    paddingHorizontal: 16,
+    justifyContent: "center",
+    alignItems: "center",
   },
   weightsRow: {
     flexDirection: "row",
@@ -179,7 +214,7 @@ export const currentLiftModalStyles = StyleSheet.create({
     paddingVertical: 40,
   },
   backdropPressable: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
   },
   sheet: {
     backgroundColor: "#121212",

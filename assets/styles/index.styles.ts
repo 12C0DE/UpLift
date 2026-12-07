@@ -31,6 +31,9 @@ export const indexStyles = StyleSheet.create({
     color: "#929292",
     marginBottom: 16,
   },
+  recentPrograms: {
+    flex: 1,
+  },
   emptyProg: {
     width: "85%",
     paddingVertical: 16,
@@ -109,11 +112,10 @@ export const indexStyles = StyleSheet.create({
     color: "#1a1a1a",
   },
   otherButtonsContainer: {
-    flex: 1,
     flexDirection: "row",
     flexWrap: "nowrap",
     justifyContent: "space-between",
-    marginBottom: 8,
+    marginVertical: 8,
     width: "85%",
     marginHorizontal: "auto",
   },
@@ -121,7 +123,7 @@ export const indexStyles = StyleSheet.create({
     backgroundColor: "#262626",
     width: "48%",
     justifyContent: "center",
-    maxHeight: 100,
+    height: 68,
     borderWidth: 1,
     borderColor: "#333333",
     shadowColor: "#000",

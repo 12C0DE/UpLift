@@ -3,10 +3,9 @@ import { getRecentPrograms } from "@/db/queries/programs";
 import { Ionicons } from "@expo/vector-icons";
 import Entypo from "@expo/vector-icons/Entypo";
 import SimpleLineIcons from "@expo/vector-icons/SimpleLineIcons";
-import { useFocusEffect } from "@react-navigation/native";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Pressable, ScrollView, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Program } from "./programs";
 
@@ -52,7 +51,7 @@ const Index = () => {
       <View style={styles.header}>
         <Text style={styles.title}>MaxxOut</Text>
       </View>
-      <View>
+      <ScrollView>
         <Text style={styles.subText}>Recent workouts</Text>
         {recentProgramSlots.map((slot) => {
           if (!slot.prog) {
@@ -91,21 +90,21 @@ const Index = () => {
                 <View style={styles.metaItem}>
                   <Ionicons name="barbell-outline" size={14} color="#0a0a0a" />
                   <Text style={styles.metaText}>
-                    {prog.workoutCount ?? 0} {(prog.workoutCount ?? 0) === 1 ? "workout" : "workouts"}
-                    {(prog.exerciseCount ?? 0) > 0 ? ` (${prog.exerciseCount} lifts)` : ""}
+                    {prog.workoutCount ?? 0} {(prog.workoutCount ?? 0) === 1 ? "workout" : "WOs"}
+                    {(prog.exerciseCount ?? 0) > 0 ? ` - ${prog.exerciseCount} lifts` : ""}
                   </Text>
                 </View>
 
                 <View style={styles.metaItem}>
                   <Ionicons name="repeat-outline" size={14} color="#0a0a0a" />
                   <Text style={styles.metaText}>
-                    {prog.timesCompleted ?? 0} {(prog.timesCompleted ?? 0) === 1 ? "time" : "times"} completed
+                    {prog.timesCompleted ?? 0} {(prog.timesCompleted ?? 0) === 1 ? "time" : "times"} {"\u2713"}
                   </Text>
                 </View>
 
                 <View style={styles.metaItem}>
                   <Ionicons name="calendar-outline" size={14} color="#0a0a0a" />
-                  <Text style={styles.metaText}>
+                  <Text style={styles.metaText} numberOfLines={1} ellipsizeMode="tail">
                     {prog.lastWorkout ?? "Never"}
                   </Text>
                 </View>
@@ -113,7 +112,7 @@ const Index = () => {
             </Pressable>
           );
         })}
-      </View>
+      </ScrollView>
       <View style={styles.otherButtonsContainer}>
         <Pressable style={styles.otherButton} onPress={() => router.push("/programs")}>
           <View style={styles.otherButtonLayout}>
