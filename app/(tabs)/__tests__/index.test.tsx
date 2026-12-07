@@ -3,14 +3,11 @@ import { ScrollView } from "react-native";
 import renderer, { act } from "react-test-renderer";
 import Index from "../index";
 
-jest.mock("@react-navigation/native", () => ({
-  useFocusEffect: (callback: () => void) => callback(),
-}));
-
 jest.mock("expo-router", () => ({
   router: {
     push: jest.fn(),
   },
+  useFocusEffect: (callback: () => void) => callback(),
 }));
 
 jest.mock("@/db/queries/programs", () => ({

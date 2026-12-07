@@ -1,6 +1,7 @@
 import { ActiveWorkoutProvider } from "@/context/ActiveWorkoutContext";
 import React from "react";
 import { Text } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import renderer, { act } from "react-test-renderer";
 import CurrentLift from "../currentlift";
 
@@ -64,9 +65,11 @@ describe("CurrentLift Screen", () => {
     let component: any;
     await act(async () => {
       component = renderer.create(
-        <ActiveWorkoutProvider>
-          <CurrentLift totalSets={3} liftName="Default" desc="" />
-        </ActiveWorkoutProvider>
+        <GestureHandlerRootView>
+          <ActiveWorkoutProvider>
+            <CurrentLift totalSets={3} liftName="Default" desc="" />
+          </ActiveWorkoutProvider>
+        </GestureHandlerRootView>
       );
     });
 
@@ -91,9 +94,11 @@ describe("CurrentLift Screen", () => {
     let component: any;
     await act(async () => {
       component = renderer.create(
-        <ActiveWorkoutProvider>
-          <CurrentLift totalSets={3} liftName="" desc="" />
-        </ActiveWorkoutProvider>
+        <GestureHandlerRootView>
+          <ActiveWorkoutProvider>
+            <CurrentLift totalSets={3} liftName="" desc="" />
+          </ActiveWorkoutProvider>
+        </GestureHandlerRootView>
       );
     });
 
@@ -120,9 +125,11 @@ describe("CurrentLift Screen", () => {
     let component: any;
     await act(async () => {
       component = renderer.create(
-        <ActiveWorkoutProvider>
-          <CurrentLift totalSets={3} liftName="" desc="" />
-        </ActiveWorkoutProvider>
+        <GestureHandlerRootView>
+          <ActiveWorkoutProvider>
+            <CurrentLift totalSets={3} liftName="" desc="" />
+          </ActiveWorkoutProvider>
+        </GestureHandlerRootView>
       );
     });
 

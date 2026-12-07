@@ -179,7 +179,7 @@ export const currentLiftModalStyles = StyleSheet.create({
     paddingVertical: 40,
   },
   backdropPressable: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
   },
   sheet: {
     backgroundColor: "#121212",
