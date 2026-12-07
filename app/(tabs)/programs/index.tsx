@@ -118,21 +118,21 @@ const Programs = () => {
                 <View style={styles.metaItem}>
                   <Ionicons name="barbell-outline" size={14} color="#f6a800" />
                   <Text style={styles.metaText}>
-                    {item.workoutCount ?? 0} {(item.workoutCount ?? 0) === 1 ? "workout" : "workouts"}
-                    {(item.exerciseCount ?? 0) > 0 ? ` (${item.exerciseCount} lifts)` : ""}
+                    {item.workoutCount ?? 0} {(item.workoutCount ?? 0) === 1 ? "workout" : "WOs"}
+                    {(item.exerciseCount ?? 0) > 0 ? ` - ${item.exerciseCount} lifts` : ""}
                   </Text>
                 </View>
 
                 <View style={styles.metaItem}>
                   <Ionicons name="repeat-outline" size={14} color="#f6a800" />
                   <Text style={styles.metaText}>
-                    {item.timesCompleted ?? 0} {(item.timesCompleted ?? 0) === 1 ? "time completed" : "times completed"}
+                    {item.timesCompleted ?? 0} {(item.timesCompleted ?? 0) === 1 ? "time completed" : `times  ${"\u2713"}`}
                   </Text>
                 </View>
 
                 <View style={styles.metaItem}>
                   <Ionicons name="calendar-outline" size={14} color="#f6a800" />
-                  <Text style={styles.metaText}>
+                  <Text style={styles.metaText} numberOfLines={1} ellipsizeMode="tail">
                     {item.lastWorkout ?? "Never"}
                   </Text>
                 </View>

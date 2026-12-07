@@ -2,13 +2,14 @@
 import { ActiveWorkoutProvider } from '@/context/ActiveWorkoutContext';
 import { db } from '@/db';
 import migrations from '@/db/migrations/migrations';
+import { seedDevData } from '@/db/seed';
 import { BarlowSemiCondensed_400Regular, BarlowSemiCondensed_400Regular_Italic, BarlowSemiCondensed_500Medium } from "@expo-google-fonts/barlow-semi-condensed";
 import { BebasNeue_400Regular, useFonts } from "@expo-google-fonts/bebas-neue";
 import { useMigrations } from 'drizzle-orm/expo-sqlite/migrator';
 import { useKeepAwake } from 'expo-keep-awake';
 import { SplashScreen, Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { ActivityIndicator, Text } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
@@ -41,6 +42,15 @@ export const metadata = {
 export default function RootLayout() {
   useKeepAwake();
   const { success, error: dbError } = useMigrations(db, migrations);
+  // Dev builds get mock data on an empty DB; screens wait so they don't load before it's in.
+  const [seeded, setSeeded] = useState(!__DEV__);
+
+  useEffect(() => {
+    if (!success || seeded) return;
+    seedDevData()
+      .catch((e) => console.warn("Dev seed failed:", e))
+      .finally(() => setSeeded(true));
+  }, [success, seeded]);
   const [loaded, fontError] = useFonts({
     BebasNeue: BebasNeue_400Regular,
     italicFont: BarlowSemiCondensed_400Regular_Italic,
@@ -80,7 +90,7 @@ export default function RootLayout() {
   }
 
   // DB Migration in progress
-  if (!success) {
+  if (!success || !seeded) {
     return (
       <GestureHandlerRootView style={{ flex: 1, backgroundColor: "#0a0a0a", justifyContent: "center", alignItems: "center" }}>
         <ActivityIndicator size="large" color="#f6a800" />
