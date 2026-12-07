@@ -51,7 +51,7 @@ const Index = () => {
       <View style={styles.header}>
         <Text style={styles.title}>MaxxOut</Text>
       </View>
-      <ScrollView style={styles.recentPrograms}>
+      <ScrollView>
         <Text style={styles.subText}>Recent workouts</Text>
         {recentProgramSlots.map((slot) => {
           if (!slot.prog) {
@@ -90,21 +90,21 @@ const Index = () => {
                 <View style={styles.metaItem}>
                   <Ionicons name="barbell-outline" size={14} color="#0a0a0a" />
                   <Text style={styles.metaText}>
-                    {prog.workoutCount ?? 0} {(prog.workoutCount ?? 0) === 1 ? "workout" : "workouts"}
-                    {(prog.exerciseCount ?? 0) > 0 ? ` (${prog.exerciseCount} lifts)` : ""}
+                    {prog.workoutCount ?? 0} {(prog.workoutCount ?? 0) === 1 ? "workout" : "WOs"}
+                    {(prog.exerciseCount ?? 0) > 0 ? ` - ${prog.exerciseCount} lifts` : ""}
                   </Text>
                 </View>
 
                 <View style={styles.metaItem}>
                   <Ionicons name="repeat-outline" size={14} color="#0a0a0a" />
                   <Text style={styles.metaText}>
-                    {prog.timesCompleted ?? 0} {(prog.timesCompleted ?? 0) === 1 ? "time" : "times"} completed
+                    {prog.timesCompleted ?? 0} {(prog.timesCompleted ?? 0) === 1 ? "time" : "times"} {"\u2713"}
                   </Text>
                 </View>
 
                 <View style={styles.metaItem}>
                   <Ionicons name="calendar-outline" size={14} color="#0a0a0a" />
-                  <Text style={styles.metaText}>
+                  <Text style={styles.metaText} numberOfLines={1} ellipsizeMode="tail">
                     {prog.lastWorkout ?? "Never"}
                   </Text>
                 </View>
