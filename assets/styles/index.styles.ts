@@ -39,7 +39,6 @@ export const indexStyles = StyleSheet.create({
     paddingVertical: 16,
     marginHorizontal: "auto",
     marginBottom: 20,
-    marginBottom: 20,
     height: 110,
   },
   progButton: {

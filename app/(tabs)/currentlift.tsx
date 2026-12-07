@@ -117,7 +117,10 @@ export default function CurrentLift({
   const [isMenuModalVisible, setIsMenuModalVisible] = useState(false);
   const [isSummaryModalVisible, setIsSummaryModalVisible] = useState(false);
   const [summaryData, setSummaryData] = useState<WorkoutSummaryData | null>(null);
-  const workoutStartTimeRef = useRef<number>(Date.now());
+  const workoutStartTimeRef = useRef<number>(0);
+  useEffect(() => {
+    workoutStartTimeRef.current = Date.now();
+  }, []);
 
   const currentExercise: ExerciseType | null = workoutExercises[currentExerciseIndex] ?? null;
   const fallbackWorkoutTitle = workoutTitleParam ?? activeWorkoutTitle ?? liftName;
@@ -127,10 +130,14 @@ export default function CurrentLift({
   const activeTotalSets = currentExercise?.sets ?? totalSets;
   const activeReps = currentExercise?.reps ?? reps;
 
-  useEffect(() => {
+  // Re-sync the start modal when the route params / active workout change (adjust state during render).
+  const startSyncKey = [programIdParam, startParam, workoutIdParam, activeWorkoutId, activeProgramId].join("|");
+  const [prevStartSyncKey, setPrevStartSyncKey] = useState(startSyncKey);
+  if (prevStartSyncKey !== startSyncKey) {
+    setPrevStartSyncKey(startSyncKey);
     setIsStartModalVisible(Boolean(startParam) && !workoutIdParam && !activeWorkoutId);
     setSelectedProgramId(programIdParam ? Number(programIdParam) : (activeProgramId ?? null));
-  }, [programIdParam, startParam, workoutIdParam, activeWorkoutId, activeProgramId]);
+  }
 
   useEffect(() => {
     if (!isStartModalVisible) return;
@@ -172,6 +179,8 @@ export default function CurrentLift({
   useEffect(() => {
     if (!workoutIdParam) {
       if (activeWorkoutId && activeExercises.length > 0) {
+        // Syncing from ActiveWorkoutContext; this effect also owns the async DB load below.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         setWorkoutExercises(activeExercises);
         setExerciseWeights((prev) =>
           Object.keys(prev).length > 0 ? prev : activeExerciseWeights,
