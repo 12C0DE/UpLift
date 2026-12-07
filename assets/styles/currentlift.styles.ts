@@ -10,6 +10,7 @@ export const currentLiftStyles = StyleSheet.create({
     paddingBottom: 36,
   },
   header: {
+    height: 84, // fits 2 lines of exerciseName so wrapping doesn't shift the layout
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -41,6 +42,7 @@ export const currentLiftStyles = StyleSheet.create({
   exerciseName: {
     fontFamily: "BebasNeue",
     fontSize: 36,
+    lineHeight: 42,
     textAlign: "center",
     color: "#f5f5f5",
     letterSpacing: 1.2,
@@ -154,7 +156,10 @@ export const currentLiftStyles = StyleSheet.create({
     alignItems: "center",
   },
   navButton: {
-    padding: 16,
+    height: 80,
+    paddingHorizontal: 16,
+    justifyContent: "center",
+    alignItems: "center",
   },
   weightsRow: {
     flexDirection: "row",
