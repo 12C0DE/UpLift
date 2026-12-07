@@ -1,7 +1,8 @@
 import { ActiveWorkoutProvider } from "@/context/ActiveWorkoutContext";
 import React from "react";
-import { Text } from "react-native";
-import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { Text, TextInput } from "react-native";
+import { GestureHandlerRootView, State } from "react-native-gesture-handler";
+import { fireGestureHandler, getByGestureTestId } from "react-native-gesture-handler/jest-utils";
 import renderer, { act } from "react-test-renderer";
 import CurrentLift from "../currentlift";
 
@@ -52,6 +53,12 @@ jest.mock("@/db/queries/workout", () => ({
 jest.mock("@/db/queries/weights", () => ({
   logWeight: jest.fn().mockResolvedValue({ id: 1 }),
 }));
+
+// The lift changes once the slide-out animation finishes.
+const waitForSwipeAnimation = () =>
+  act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 400));
+  });
 
 describe("CurrentLift Screen", () => {
   beforeEach(() => {
@@ -182,5 +189,127 @@ describe("CurrentLift Screen", () => {
 
     expect(textValues).toContain("Workout Complete!");
     expect(textValues.some((txt: string) => txt.includes("2,150 lbs"))).toBe(true);
+  });
+  it("swipes horizontally between lifts without changing logged weights", async () => {
+    mockSearchParams = {
+      programId: "1",
+      workoutId: "1",
+      workoutTitle: "Chest Day",
+    };
+
+    let component: any;
+    await act(async () => {
+      component = renderer.create(
+        <GestureHandlerRootView>
+          <ActiveWorkoutProvider>
+            <CurrentLift totalSets={3} liftName="" desc="" />
+          </ActiveWorkoutProvider>
+        </GestureHandlerRootView>
+      );
+    });
+
+    const instance = component.root;
+    const texts = () =>
+      instance.findAllByType(Text).map((t: any) =>
+        Array.isArray(t.props.children)
+          ? t.props.children.join("")
+          : String(t.props.children ?? "")
+      );
+    const weightInput = () => instance.findByType(TextInput);
+    const swipe = async (translationX: number) => {
+      await act(async () => {
+        fireGestureHandler(getByGestureTestId("lift-swipe"), [
+          { state: State.BEGAN, translationX: 0, velocityX: 0 },
+          { state: State.ACTIVE, translationX: translationX / 2, velocityX: 0 },
+          { state: State.END, translationX, velocityX: 0 },
+        ]);
+      });
+      await waitForSwipeAnimation();
+    };
+
+    // Change Bench Press weight from 135 to 200
+    await act(async () => {
+      weightInput().props.onChangeText("200");
+    });
+
+    // Swipe left -> next lift
+    await swipe(-120);
+    expect(texts()).toContain("Incline Dumbbell Press");
+    expect(String(weightInput().props.value)).toBe("50");
+
+    // Swipe left on the last lift does nothing (doesn't finish the workout)
+    await swipe(-120);
+    expect(texts()).toContain("Incline Dumbbell Press");
+    expect(texts()).not.toContain("Workout Complete!");
+
+    // Swipe right -> back to Bench Press on its last set (like the back arrow)
+    await swipe(120);
+    expect(texts()).toContain("Bench Press");
+    expect(String(weightInput().props.value)).toBe("135");
+
+    // Back arrow to set 1 -> edited weight preserved
+    const navButtons = instance.findAll(
+      (node: any) =>
+        node.props && node.props.hitSlop === 24 && typeof node.props.onPress === "function"
+    );
+    await act(async () => {
+      navButtons[navButtons.length - 2].props.onPress(); // left nav arrow
+    });
+    expect(String(weightInput().props.value)).toBe("200");
+
+    // Short drag below threshold doesn't change lift
+    await swipe(-20);
+    expect(texts()).toContain("Bench Press");
+  });
+
+  it("does not log lifts that were only swiped past (untouched)", async () => {
+    mockSearchParams = {
+      programId: "1",
+      workoutId: "1",
+      workoutTitle: "Chest Day",
+    };
+
+    let component: any;
+    await act(async () => {
+      component = renderer.create(
+        <GestureHandlerRootView>
+          <ActiveWorkoutProvider>
+            <CurrentLift totalSets={3} liftName="" desc="" />
+          </ActiveWorkoutProvider>
+        </GestureHandlerRootView>
+      );
+    });
+
+    const instance = component.root;
+    const getRightNavButton = () => {
+      const navButtons = instance.findAll(
+        (node: any) =>
+          node.props && node.props.hitSlop === 24 && typeof node.props.onPress === "function"
+      );
+      return navButtons[navButtons.length - 1];
+    };
+
+    // Swipe past Bench Press without editing anything
+    await act(async () => {
+      fireGestureHandler(getByGestureTestId("lift-swipe"), [
+        { state: State.BEGAN, translationX: 0, velocityX: 0 },
+        { state: State.ACTIVE, translationX: -60, velocityX: 0 },
+        { state: State.END, translationX: -120, velocityX: 0 },
+      ]);
+    });
+    await waitForSwipeAnimation();
+
+    // Work through Incline DB Press with the arrows and finish
+    await act(async () => {
+      getRightNavButton().props.onPress();
+    });
+    await act(async () => {
+      getRightNavButton().props.onPress();
+    });
+
+    const { logWeight } = require("@/db/queries/weights");
+    const loggedIds = logWeight.mock.calls.map((c: any[]) => c[0]);
+    expect(loggedIds).toEqual([102, 102]);
+    expect(loggedIds).not.toContain(101);
   });
 });
