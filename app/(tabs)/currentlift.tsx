@@ -54,10 +54,27 @@ const HINT_FULL_AT = SWIPE_DISTANCE * SWIPE_FOLLOW;
 
 type WeightsMap = Record<number, Record<number, number>>;
 
-const onlyTouched = (weights: WeightsMap, touched: Set<number>): WeightsMap =>
-  Object.fromEntries(
-    Object.entries(weights).filter(([id]) => touched.has(Number(id))),
-  );
+type TouchedSets = Record<number, number[]>;
+
+/** Weights to log: lifts with no touched sets are dropped; untouched sets in a worked lift are 0. */
+const resolveWorkedWeights = (
+  exercises: { id: number; sets?: number | null }[],
+  weights: WeightsMap,
+  touched: TouchedSets,
+  defaultSets: number,
+): WeightsMap => {
+  const result: WeightsMap = {};
+  for (const ex of exercises) {
+    const touchedSets = touched[ex.id];
+    if (!touchedSets?.length) continue;
+    const numSets = ex.sets ?? defaultSets;
+    result[ex.id] = {};
+    for (let s = 1; s <= numSets; s++) {
+      result[ex.id][s] = touchedSets.includes(s) ? (weights[ex.id]?.[s] ?? 0) : 0;
+    }
+  }
+  return result;
+};
 
 const firstParam = (value: string | string[] | undefined) => {
   if (Array.isArray(value)) return value[0];
@@ -91,7 +108,7 @@ export default function CurrentLift({
     exercises: activeExercises,
     exerciseWeights: activeExerciseWeights,
     setWorkoutData,
-    touchedExerciseIds,
+    touchedSets,
     updateWeights,
     markTouched,
     markSaved,
@@ -425,7 +442,7 @@ export default function CurrentLift({
     const newWeight = isNaN(numericValue) || numericValue < 0 ? 0 : numericValue;
     setTotalWeight(newWeight);
     if (currentExercise) {
-      if (newWeight !== totalWeight) markTouched(currentExercise.id);
+      if (newWeight !== totalWeight) markTouched(currentExercise.id, currentSet);
       setExerciseWeights(prev => ({
         ...prev,
         [currentExercise.id]: { ...prev[currentExercise.id], [currentSet]: newWeight },
@@ -442,7 +459,7 @@ export default function CurrentLift({
     if (newWeight >= 0 && newWeight <= 1000) {
       setTotalWeight(newWeight);
       if (currentExercise) {
-        markTouched(currentExercise.id);
+        markTouched(currentExercise.id, currentSet);
         setExerciseWeights(prev => ({
           ...prev,
           [currentExercise.id]: { ...prev[currentExercise.id], [currentSet]: newWeight },
@@ -519,27 +536,35 @@ export default function CurrentLift({
     setIsSummaryModalVisible(true);
   };
 
+  /** Pressing Finish / Finish Early completes the set on screen, so it counts as touched. */
+  const touchedWithCurrentSet = (): TouchedSets => {
+    if (!currentExercise) return touchedSets;
+    const sets = touchedSets[currentExercise.id] ?? [];
+    return sets.includes(currentSet)
+      ? touchedSets
+      : { ...touchedSets, [currentExercise.id]: [...sets, currentSet] };
+  };
+
+  /** Logs every set of each worked lift (untouched sets as 0) and returns what was logged. */
+  const logWorkedWeights = async (): Promise<WeightsMap> => {
+    const worked = resolveWorkedWeights(workoutExercises, exerciseWeights, touchedWithCurrentSet(), totalSets);
+    await Promise.all(
+      workoutExercises.flatMap(ex =>
+        Object.values(worked[ex.id] ?? {}).map(weight => logWeight(ex.id, weight)),
+      ),
+    );
+    setExerciseWeights(prev => ({ ...prev, ...worked }));
+    return worked;
+  };
+
   const handleSaveWorkout = async () => {
     if (isSaving || workoutSaved) return;
     setIsSaving(true);
     try {
-      const touched = new Set(touchedExerciseIds);
-      if (currentExercise) touched.add(currentExercise.id);
-      const touchedWeights = onlyTouched(exerciseWeights, touched);
-
-      const savePromises: Promise<unknown>[] = [];
-      workoutExercises.forEach(ex => {
-        if (!touched.has(ex.id)) return;
-        const numSets = ex.sets ?? totalSets;
-        for (let s = 1; s <= numSets; s++) {
-          const weight = exerciseWeights[ex.id]?.[s];
-          if (weight != null) savePromises.push(logWeight(ex.id, weight));
-        }
-      });
-      await Promise.all(savePromises);
+      const worked = await logWorkedWeights();
       setWorkoutSaved(true);
       markSaved();
-      calculateAndShowSummary(touchedWeights);
+      calculateAndShowSummary(worked);
     } catch (error) {
       console.error("Error saving workout:", error);
     } finally {
@@ -551,49 +576,11 @@ export default function CurrentLift({
     if (isSaving || workoutSaved) return;
     setIsSaving(true);
     try {
-      const updatedWeights: Record<number, Record<number, number>> = { ...exerciseWeights };
-      const savePromises: Promise<unknown>[] = [];
-      const touched = new Set(touchedExerciseIds);
-
-      if (workoutExercises.length > 0) {
-        workoutExercises.forEach((ex, exIndex) => {
-          if (!touched.has(ex.id)) return;
-          const numSets = ex.sets ?? totalSets;
-          if (!updatedWeights[ex.id]) {
-            updatedWeights[ex.id] = {};
-          }
-          for (let s = 1; s <= numSets; s++) {
-            let weight = updatedWeights[ex.id]?.[s] ?? 0;
-            if (exIndex > currentExerciseIndex || (exIndex === currentExerciseIndex && s > currentSet)) {
-              weight = 0;
-            }
-            updatedWeights[ex.id][s] = weight;
-            savePromises.push(logWeight(ex.id, weight));
-          }
-        });
-      } else if (currentExercise) {
-        const numSets = currentExercise.sets ?? totalSets;
-        if (!updatedWeights[currentExercise.id]) {
-          updatedWeights[currentExercise.id] = {};
-        }
-        for (let s = 1; s <= numSets; s++) {
-          let weight = updatedWeights[currentExercise.id]?.[s] ?? 0;
-          if (s > currentSet) {
-            weight = 0;
-          }
-          updatedWeights[currentExercise.id][s] = weight;
-          savePromises.push(logWeight(currentExercise.id, weight));
-        }
-      }
-
-      setExerciseWeights(updatedWeights);
-      await Promise.all(savePromises);
+      const worked = await logWorkedWeights();
       setWorkoutSaved(true);
       markSaved();
       setIsMenuModalVisible(false);
-      calculateAndShowSummary(
-        workoutExercises.length > 0 ? onlyTouched(updatedWeights, touched) : updatedWeights,
-      );
+      calculateAndShowSummary(worked);
     } catch (error) {
       console.error("Error finishing workout early:", error);
     } finally {
@@ -815,7 +802,7 @@ export default function CurrentLift({
             style={styles.navButton}
             onPress={() => {
               if (workoutSaved) return;
-              if (currentExercise) markTouched(currentExercise.id);
+              if (currentExercise) markTouched(currentExercise.id, currentSet);
               if (currentSet < activeTotalSets) {
                 void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
                 const nextSet = currentSet + 1;

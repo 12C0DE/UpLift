@@ -14,7 +14,7 @@ export const currentLiftStyles = StyleSheet.create({
     paddingBottom: 36,
   },
   header: {
-    height: 84, // fits 2 lines of exerciseName so wrapping doesn't shift the layout
+    minHeight: 84, // fits 2 lines of exerciseName so wrapping doesn't shift the layout; grows for large accessibility text
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",

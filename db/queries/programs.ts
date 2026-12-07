@@ -5,7 +5,7 @@ import { exercises, programs, weightEntries, workouts } from '../schema';
 const formatDate = (isoStr?: string | null) => {
     if (!isoStr) return "Never";
     const d = new Date(isoStr);
-    if (isNaN(d.getTime())) return "Never 123";
+    if (isNaN(d.getTime())) return "Never";
 
     const now = new Date();
     const startOfNow = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();

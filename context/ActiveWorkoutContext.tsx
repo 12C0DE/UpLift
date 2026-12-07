@@ -12,18 +12,18 @@ export interface ActiveWorkoutState {
   exercises: ExerciseType[];
   /** exerciseId -> setNumber -> weight */
   exerciseWeights: Record<number, Record<number, number>>;
-  /** Exercises the user actually worked (edited weight or advanced with the arrows).
-   * Lifts only swiped past stay untouched and aren't logged. */
-  touchedExerciseIds: number[];
+  /** exerciseId -> set numbers the user actually worked (edited weight or completed with the arrow).
+   * Untouched sets in a worked lift log as 0; lifts with no touched sets aren't logged. */
+  touchedSets: Record<number, number[]>;
   isWorkoutSaved: boolean;
 }
 
 interface ActiveWorkoutContextValue extends ActiveWorkoutState {
   setWorkoutData: (
-    data: Omit<ActiveWorkoutState, "isWorkoutSaved" | "touchedExerciseIds">,
+    data: Omit<ActiveWorkoutState, "isWorkoutSaved" | "touchedSets">,
   ) => void;
   updateWeights: (weights: Record<number, Record<number, number>>) => void;
-  markTouched: (exerciseId: number) => void;
+  markTouched: (exerciseId: number, set: number) => void;
   markSaved: () => void;
   clearWorkout: () => void;
 }
@@ -35,7 +35,7 @@ const defaultState: ActiveWorkoutState = {
   workoutWeek: null,
   exercises: [],
   exerciseWeights: {},
-  touchedExerciseIds: [],
+  touchedSets: {},
   isWorkoutSaved: false,
 };
 
@@ -56,8 +56,8 @@ export function ActiveWorkoutProvider({
   const [state, setState] = useState<ActiveWorkoutState>(defaultState);
 
   const setWorkoutData = useCallback(
-    (data: Omit<ActiveWorkoutState, "isWorkoutSaved" | "touchedExerciseIds">) => {
-      setState({ ...data, touchedExerciseIds: [], isWorkoutSaved: false });
+    (data: Omit<ActiveWorkoutState, "isWorkoutSaved" | "touchedSets">) => {
+      setState({ ...data, touchedSets: {}, isWorkoutSaved: false });
     },
     [],
   );
@@ -69,12 +69,12 @@ export function ActiveWorkoutProvider({
     [],
   );
 
-  const markTouched = useCallback((exerciseId: number) => {
-    setState((prev) =>
-      prev.touchedExerciseIds.includes(exerciseId)
-        ? prev
-        : { ...prev, touchedExerciseIds: [...prev.touchedExerciseIds, exerciseId] },
-    );
+  const markTouched = useCallback((exerciseId: number, set: number) => {
+    setState((prev) => {
+      const sets = prev.touchedSets[exerciseId] ?? [];
+      if (sets.includes(set)) return prev;
+      return { ...prev, touchedSets: { ...prev.touchedSets, [exerciseId]: [...sets, set] } };
+    });
   }, []);
 
   const markSaved = useCallback(() => {

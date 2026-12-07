@@ -312,4 +312,97 @@ describe("CurrentLift Screen", () => {
     expect(loggedIds).toEqual([102, 102]);
     expect(loggedIds).not.toContain(101);
   });
+
+  describe("logging touched sets", () => {
+    const renderWorkout = async () => {
+      mockSearchParams = { programId: "1", workoutId: "1", workoutTitle: "Chest Day" };
+      let component: any;
+      await act(async () => {
+        component = renderer.create(
+          <GestureHandlerRootView>
+            <ActiveWorkoutProvider>
+              <CurrentLift totalSets={3} liftName="" desc="" />
+            </ActiveWorkoutProvider>
+          </GestureHandlerRootView>
+        );
+      });
+      const instance = component.root;
+      const navButtons = () =>
+        instance.findAll(
+          (node: any) =>
+            node.props && node.props.hitSlop === 24 && typeof node.props.onPress === "function"
+        );
+      return {
+        editWeight: (text: string) =>
+          act(async () => {
+            instance.findByType(TextInput).props.onChangeText(text);
+          }),
+        pressNext: () =>
+          act(async () => {
+            const buttons = navButtons();
+            buttons[buttons.length - 1].props.onPress();
+          }),
+        swipe: async (translationX: number) => {
+          await act(async () => {
+            fireGestureHandler(getByGestureTestId("lift-swipe"), [
+              { state: State.BEGAN, translationX: 0, velocityX: 0 },
+              { state: State.ACTIVE, translationX: translationX / 2, velocityX: 0 },
+              { state: State.END, translationX, velocityX: 0 },
+            ]);
+          });
+          await waitForSwipeAnimation();
+        },
+        finishEarly: () =>
+          act(async () => {
+            await instance
+              .find((node: any) => node.props && typeof node.props.onFinishWorkoutEarly === "function")
+              .props.onFinishWorkoutEarly();
+          }),
+      };
+    };
+    const loggedCalls = () => require("@/db/queries/weights").logWeight.mock.calls;
+
+    it("logs untouched sets of a worked lift as 0", async () => {
+      const { editWeight, swipe, pressNext } = await renderWorkout();
+
+      await editWeight("200"); // Bench set 1
+      await swipe(-120); // skip Bench set 2
+      await pressNext(); // Incline set 1 done
+      await pressNext(); // Incline set 2 -> Finish
+
+      expect(loggedCalls()).toEqual([
+        [101, 200],
+        [101, 0],
+        [102, 50],
+        [102, 50],
+      ]);
+    });
+
+    it("finish early logs the current set even if its weight wasn't edited", async () => {
+      const { finishEarly } = await renderWorkout();
+
+      await finishEarly();
+
+      expect(loggedCalls()).toEqual([
+        [101, 135],
+        [101, 0],
+      ]);
+    });
+
+    it("finish early keeps edits on a later lift after swiping back", async () => {
+      const { editWeight, swipe, finishEarly } = await renderWorkout();
+
+      await swipe(-120); // to Incline set 1
+      await editWeight("60");
+      await swipe(120); // back to Bench (last set)
+      await finishEarly();
+
+      expect(loggedCalls()).toEqual([
+        [101, 0],
+        [101, 135],
+        [102, 60],
+        [102, 0],
+      ]);
+    });
+  });
 });
